@@ -85,21 +85,33 @@ def post(url, headers, payload):
 
 
 def ask_gemini(prompt):
-    model = os.getenv("MODEL") or "gemini-3.8-flash"  # change to your preferred model
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    d = post(
-        url,
-        {"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-        {
-            "systemInstruction": {"parts": [{"text": SYSTEM}]},
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "thinkingConfig": {"thinkingLevel": "low"},
-            },
-        },
+    pinned = os.getenv("MODEL")
+    candidates = (
+        [pinned]
+        if pinned
+        else ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash"]
     )
-    return d["candidates"][0]["content"]["parts"][0]["text"]
+    last_err = None
+    for model in candidates:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        gen_cfg = {"responseMimeType": "application/json"}
+        if "3.8" in model or "4" in model:
+            gen_cfg["thinkingConfig"] = {"thinkingLevel": "low"}
+        try:
+            d = post(
+                url,
+                {"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+                {
+                    "systemInstruction": {"parts": [{"text": SYSTEM}]},
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": gen_cfg,
+                },
+            )
+            return d["candidates"][0]["content"]["parts"][0]["text"]
+        except (RuntimeError, TimeoutError) as e:
+            print(f"Model {model} failed: {e}")
+            last_err = e
+    raise last_err
 
 
 def ask_claude(prompt):

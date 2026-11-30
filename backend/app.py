@@ -7,5 +7,6 @@ def ping() -> dict[str, str]:
 
 
 def version() -> str:
+    """Return API version string."""
     return "0.1.0"
 
