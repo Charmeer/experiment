@@ -12,3 +12,17 @@ paths:
                 type: object
                 properties:
                   status: { type: string }
+  /users:
+    get:
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    name: { type: string }
