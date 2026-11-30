@@ -1,3 +1,1 @@
-# Pending Findings
-
-<!-- Findings from relay/review.py are appended here with status: pending -->
+# Pending findings (written by the AI review, not yet confirmed)
