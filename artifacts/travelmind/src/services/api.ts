@@ -110,3 +110,9 @@ export async function getUserTrips(userId: string): Promise<any[]> {
   if (!res.ok) throw new Error("Failed to fetch user trips");
   return res.json();
 }
+
+export async function getUsers(): Promise<any[]> {
+  const res = await fetch(`${API}/users`);
+  if (!res.ok) throw new Error("Failed to fetch users");
+  return res.json();
+}
