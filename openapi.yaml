@@ -1,0 +1,11 @@
+openapi: 3.0.3
+info:
+  title: Two-Agent Starter API
+  version: 0.1.0
+paths:
+  /ping:
+    get:
+      summary: Ping endpoint
+      responses:
+        "200":
+          description: OK
