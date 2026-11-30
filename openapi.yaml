@@ -292,18 +292,6 @@ paths:
         "404":
           description: Trip not found
 
-  /users:
-    get:
-      summary: List users (Check 3 test mismatch - not implemented in backend)
-      responses:
-        "200":
-          description: List of users
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { type: object, additionalProperties: true }
-
   /cache/clear-all:
     delete:
       summary: Clear all agent caches on Python backend
