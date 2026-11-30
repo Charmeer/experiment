@@ -2,7 +2,7 @@
 findings to relay/pending.md. It never relays anything on its own.
 The AI inside AI Studio / Antigravity walks you through the findings
 and relays them only after you confirm (see AGENTS.md)."""
-import json, os, pathlib, re, subprocess, urllib.request
+import json, os, pathlib, re, subprocess, time, urllib.error, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROVIDER = os.getenv("AI_PROVIDER", "gemini")  # gemini | claude
@@ -38,27 +38,80 @@ def sh(*args):
     return subprocess.run(args, cwd=ROOT, capture_output=True, text=True).stdout
 
 
-def post(url, headers, body):
-    req = urllib.request.Request(
-        url, json.dumps(body).encode(), {**headers, "Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return json.load(r)
+def post(url, headers, payload):
+    data = json.dumps(payload).encode("utf-8")
+    merged_headers = {**headers, "Content-Type": "application/json"}
+
+    for attempt in range(5):
+        req = urllib.request.Request(
+            url,
+            data=data,
+            headers=merged_headers,
+            method="POST",
+        )
+
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return json.loads(r.read().decode("utf-8"))
+
+        except urllib.error.HTTPError as e:
+            error_body = e.read().decode("utf-8", errors="replace")
+
+            if e.code not in (429, 500, 502, 503, 504):
+                raise RuntimeError(
+                    f"API Error {e.code}: {error_body}"
+                ) from e
+
+            if attempt == 4:
+                raise RuntimeError(
+                    f"API failed after 5 attempts. "
+                    f"HTTP {e.code}: {error_body}"
+                ) from e
+
+            wait = min(2 ** attempt * 5, 60)
+            print(
+                f"API returned {e.code}. "
+                f"Retrying in {wait} seconds..."
+            )
+            time.sleep(wait)
+
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt == 4:
+                raise
+
+            wait = min(2 ** attempt * 5, 60)
+            print(f"Connection error: {e}. Retrying in {wait}s...")
+            time.sleep(wait)
 
 
 def ask_gemini(prompt):
-    model = os.getenv("MODEL") or "gemini-2.5-pro"  # change to your preferred model
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    d = post(
-        url,
-        {"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-        {
-            "systemInstruction": {"parts": [{"text": SYSTEM}]},
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json"},
-        },
+    pinned = os.getenv("MODEL")
+    candidates = (
+        [pinned]
+        if pinned
+        else ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash"]
     )
-    return d["candidates"][0]["content"]["parts"][0]["text"]
+    last_err = None
+    for model in candidates:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        gen_cfg = {"responseMimeType": "application/json"}
+        if "3.8" in model or "4" in model:
+            gen_cfg["thinkingConfig"] = {"thinkingLevel": "low"}
+        try:
+            d = post(
+                url,
+                {"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+                {
+                    "systemInstruction": {"parts": [{"text": SYSTEM}]},
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": gen_cfg,
+                },
+            )
+            return d["candidates"][0]["content"]["parts"][0]["text"]
+        except (RuntimeError, urllib.error.URLError, TimeoutError) as e:
+            print(f"Model {model} failed: {e}")
+            last_err = e
+    raise last_err
 
 
 def ask_claude(prompt):
