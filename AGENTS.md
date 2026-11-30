@@ -1,6 +1,6 @@
 # Two-agent project rules (read at the start of every session)
 
-AI Studio owns `frontend/`. Antigravity owns `backend/`.
+AI Studio owns `artifacts/travelmind/` (and `artifacts/travelmind-mobile/`). Antigravity owns `backend/` (and `artifacts/api-server/`).
 Never edit the other side's folder. `openapi.yaml` is the shared contract:
 change it only after the user agrees.
 
@@ -99,7 +99,7 @@ plus `CONSTRAINTS.md` are both met, and the contract in `openapi.yaml` still mat
 
 ## WHOLE-PROJECT REVIEW (Antigravity does this, when the user asks)
 Trigger: the user says "review the project", or before a feature is called done.
-You may read both `frontend/` and `backend/`. You may NOT edit `frontend/`.
+You may read both `artifacts/travelmind/` (plus `artifacts/travelmind-mobile/`) and `backend/` (plus `artifacts/api-server/`). You may NOT edit `artifacts/travelmind/` or `artifacts/travelmind-mobile/`.
 
 1. Look at the whole repo, both folders. Use `code-review-and-quality`.
 2. Check the contract end to end: every API call in the frontend, against `openapi.yaml`,

@@ -1,14 +1,410 @@
 openapi: 3.0.3
-info: { title: My API, version: 0.1.0 }
+info:
+  title: TravelMind API
+  version: 0.1.0
+  description: >
+    Shared API contract between the TravelMind frontends (artifacts/travelmind,
+    artifacts/travelmind-mobile) and backends (artifacts/api-server, backend/).
+    The Node/Express server exposes /api/* (auth, health, and /api/session/* proxy
+    forwarding to the Python FastAPI backend's /session/* routes).
+
+servers:
+  - url: /api
+    description: Node/Express API server (public & proxy layer)
+  - url: http://localhost:8000
+    description: Python FastAPI backend (direct)
+
 paths:
   /health:
     get:
+      summary: Python FastAPI health check (also warmed via /api/health)
       responses:
         "200":
-          description: OK
+          description: Service healthy
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   status: { type: string }
+                  service: { type: string }
+
+  /healthz:
+    get:
+      summary: Node/Express health check (mounted at /api/healthz)
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string }
+
+  /auth/signup:
+    post:
+      summary: Register a new user account (mounted at /api/auth/signup)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 128 }
+                confirmPassword: { type: string }
+      responses:
+        "201":
+          description: Account created and session cookie set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/AuthUser" }
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Email already exists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+
+  /auth/login:
+    post:
+      summary: Sign in with email and password (mounted at /api/auth/login)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Signed in and session cookie set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/AuthUser" }
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "429":
+          description: Too many failed login attempts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+
+  /auth/logout:
+    post:
+      summary: Sign out and clear session cookie (mounted at /api/auth/logout)
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+
+  /auth/me:
+    get:
+      summary: Get current authenticated user (mounted at /api/auth/me)
+      responses:
+        "200":
+          description: Authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/AuthUser" }
+        "401":
+          description: Not authenticated or session expired
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+
+  /session/create:
+    post:
+      summary: Create a new trip session (proxied at /api/session/create)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TripCreateRequest" }
+      responses:
+        "200":
+          description: Trip session created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "422":
+          description: Validation error
+        "500":
+          description: Server error
+
+  /session/{trip_id}/weather:
+    post:
+      summary: Run weather agent workflow for a trip
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Weather workflow result
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "404":
+          description: Trip not found
+
+  /session/{trip_id}/budget:
+    post:
+      summary: Run budget agent workflow for a trip
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Budget workflow result
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "404":
+          description: Trip not found
+
+  /session/{trip_id}/disruption:
+    post:
+      summary: Run disruption agent workflow for a trip
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Disruption workflow result
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "404":
+          description: Trip not found
+
+  /session/{trip_id}/driving:
+    post:
+      summary: Run driving agent workflow for a trip
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Driving workflow result
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "404":
+          description: Trip not found
+
+  /session/{trip_id}/cuisine:
+    post:
+      summary: Run cuisine agent workflow for a trip
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Cuisine workflow result
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "404":
+          description: Trip not found
+
+  /session/{trip_id}/culture:
+    post:
+      summary: Run culture agent workflow for a trip
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Culture workflow result
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "404":
+          description: Trip not found
+
+  /session/{trip_id}/language:
+    post:
+      summary: Run language guide agent workflow for a trip
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Language workflow result
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "404":
+          description: Trip not found
+
+  /session/user/{user_id}:
+    get:
+      summary: List all trips for a user, newest first
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of trips
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, additionalProperties: true }
+
+  /session/{trip_id}:
+    get:
+      summary: Get full trip row including stored JSON blobs
+      parameters:
+        - $ref: "#/components/parameters/TripId"
+      responses:
+        "200":
+          description: Trip details
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "404":
+          description: Trip not found
+
+  /cache/clear-all:
+    delete:
+      summary: Clear all agent caches on Python backend
+      responses:
+        "200":
+          description: Cache cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  total_keys_deleted: { type: integer }
+
+  /cache/clear/{prefix}:
+    delete:
+      summary: Clear cache for a specific agent prefix
+      parameters:
+        - name: prefix
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Prefix cache cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cleared: { type: integer }
+                  prefix: { type: string }
+
+  /cache/stats:
+    get:
+      summary: Get cache statistics
+      responses:
+        "200":
+          description: Cache stats
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+
+components:
+  parameters:
+    TripId:
+      name: trip_id
+      in: path
+      required: true
+      schema: { type: string }
+
+  schemas:
+    AuthUser:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        created_at: { type: string }
+
+    ApiError:
+      type: object
+      properties:
+        error: { type: string }
+
+    TripCreateRequest:
+      type: object
+      required:
+        - city
+        - country
+        - travel_start_date
+        - travel_end_date
+        - traveler_type
+      properties:
+        city: { type: string }
+        country: { type: string }
+        travel_start_date: { type: string }
+        travel_end_date: { type: string }
+        traveler_type: { type: string }
+        family_members: { type: integer, default: 0 }
+        group_size: { type: integer, default: 1 }
+        known_allergies:
+          type: array
+          items: { type: string }
+          default: []
+        known_sensitivities:
+          type: array
+          items: { type: string }
+          default: []
+        transit_waypoints:
+          type: array
+          items: { type: string }
+          default: []
+        dietary_restrictions:
+          type: array
+          items: { type: string }
+          default: []
+        cuisine_preferences:
+          type: string
+          enum: [local, street, fine_dining, all]
+          default: all
+        travel_style:
+          type: string
+          nullable: true
+          default: general
+        daily_budget: { type: number, default: 3000.0 }
+        currency: { type: string, default: INR }
+        budget_tier:
+          type: string
+          enum: [budget, mid_range, luxury]
+          default: mid_range
+        native_language: { type: string, default: English }
+        phrases_needed:
+          type: array
+          items: { type: string }
+          nullable: true

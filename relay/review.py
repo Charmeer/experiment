@@ -79,7 +79,18 @@ def main():
     sha = sh("git", "rev-parse", "--short", "HEAD").strip()
     # first commit in a repo has no parent: compare against the empty tree
     base = sh("git", "rev-parse", "--verify", "-q", "HEAD~1").strip() or "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-    diff = sh("git", "diff", base, "HEAD", "--", "frontend", "backend", "openapi.yaml")
+    diff = sh(
+        "git",
+        "diff",
+        base,
+        "HEAD",
+        "--",
+        "artifacts/travelmind",
+        "artifacts/travelmind-mobile",
+        "artifacts/api-server",
+        "backend",
+        "openapi.yaml",
+    )
     if not diff.strip():
         print("Nothing to review.")
         return
