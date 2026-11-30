@@ -47,7 +47,7 @@ def post(url, headers, body):
 
 
 def ask_gemini(prompt):
-    model = os.getenv("MODEL") or "gemini-2.5-pro"  # change to your preferred model
+    model = os.getenv("MODEL") or "gemini-3.6-flash"  # change to your preferred model
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     d = post(
         url,
