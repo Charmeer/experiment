@@ -1,0 +1,23 @@
+# AIMemory work.log
+#
+# Append-only event log. Newest events at the bottom.
+#
+# Event grammar:
+#
+#   ### YYYY-MM-DD HH:MM | <model-id> | <EVENT>
+#   <body, free-form>
+#
+# Events: PROMPT, WORK_START, WORK_END, FILES_CREATED, FILES_MODIFIED,
+#         FILES_MOVED, FILES_DELETED, HANDOFF, HANDOFF_RECEIVED,
+#         HANDOFF_CLOSED, NOTE, PROJECT_BOOTSTRAPPED, RE_ENGAGED, CORRECTION
+#
+# Session-start events (PROJECT_BOOTSTRAPPED, RE_ENGAGED) MUST declare
+# Vendor / Harness / Capabilities / Strengths / Context — see PROTOCOL.md §9.
+# Race-free append discipline — see PROTOCOL.md §6.
+# Tiered storage (rotation when this file exceeds 1.5× threshold) — see §7.
+#
+# READ ORDER on every new turn:
+#   1. AIMemory/INDEX.md (file inventory + topic index)
+#   2. AIMemory/PROJECT_OVERVIEW.md (project primer)
+#   3. this file (work.log) — tail ~50 lines
+# ============================================================
